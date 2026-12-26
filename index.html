@@ -10,7 +10,7 @@
 
 *{box-sizing:border-box;margin:0}
 body{background:#0b0b0c;color:#eee6d8;text-align:center;font:14px Body,sans-serif}
-main{height:620svh}
+body:not(.static) article{height:100dvh;touch-action:pinch-zoom;overscroll-behavior:none}
 article{position:sticky;top:0;height:100svh;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#1a1815,transparent 65%),#0b0b0c}
 canvas,article:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 article:after{content:"";opacity:.048;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E") 0 0/170px}
@@ -20,7 +20,7 @@ h1,.logo{display:flex;justify-content:center;align-items:center;font:normal min(
 span{background:linear-gradient(112deg,transparent 42%,#fffbe4 50%,transparent 58%) var(--shine,100%) 50% / 350% 100% no-repeat,linear-gradient(170deg,#a87a38,#f5d992 37%,#c6a75e 54%,#99703a 68%,#fce5ad 88%);background-clip:text;color:transparent;filter:brightness(var(--light,1))}
 .logo span:first-child{--shine:var(--back,0%)}
 b{width:.081em;height:.081em;border-radius:100%;background:#ffe5a7;box-shadow:0 0 .11em #ffcd66bb,0 0 .46em #da902e;margin:0 .19em 0 .045em}
-small,footer,a,em{font:normal clamp(10px,.87vw,14px)/2 Body,sans-serif;text-transform:uppercase;letter-spacing:.19em;color:#cec8bd}
+small,footer,button,em{font:normal clamp(10px,.87vw,14px)/2 Body,sans-serif;text-transform:uppercase;letter-spacing:.19em;color:#cec8bd}
 small{display:block;margin:0 auto;width:90%;text-wrap:balance}
 hr{margin:2.7vh auto;width:min(16vw,180px);height:1px;border:none;background:linear-gradient(90deg,transparent,#dcb874,transparent)}
 h2{font:normal min(7vw,10vh,96px)/1.1 Display,serif;letter-spacing:-.025em}
@@ -29,12 +29,18 @@ em{display:block;color:#c6a75e;margin-bottom:2vh;letter-spacing:.32em}
 em:before,em:after{content:'';display:inline-block;width:36px;height:1px;background:#a78a50;margin:0 14px;vertical-align:middle}
 .motto{top:63%}
 .motto h2{font:italic min(6.6vw,8vh,80px) Display,serif}
-footer,a{position:absolute;bottom:3.5%;font-size:10px;letter-spacing:.2em;color:#b9b1a3}
+footer,button{position:absolute;bottom:3.5%;font-size:10px;letter-spacing:.2em;color:#b9b1a3}
 footer{left:0;width:100%;pointer-events:none}
-a{left:50%;transform:translateX(-50%);padding:12px 20px;text-decoration:none;color:#dac193}
-a:after{content:'';display:block;width:8px;height:8px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:7px auto}
-a.up:after{transform:rotate(225deg)}
-a:hover,a:focus{color:white}
+nav{position:absolute;bottom:max(7%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;background:radial-gradient(ellipse,#0b0b0cf5,transparent 72%);white-space:nowrap}
+button{position:static;cursor:pointer;background:none;border:0;color:#e3c88e;min-width:44px;height:46px;padding:0 10px;text-shadow:0 1px 5px #000}
+button:hover,button:focus-visible{color:white}
+button:disabled{opacity:.32;cursor:default}
+#play{min-width:106px}
+#play:before{content:"";display:inline-block;margin-right:9px;border:5px solid transparent;border-left:7px solid currentColor;border-right:none;vertical-align:-1px}
+#play[aria-label="Pause playback"]:before{border:solid currentColor;border-width:0 2px;height:9px;width:3px}
+#prev:before,#next:after{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(-45deg)}
+#next:after{margin:0 0 3px 12px;transform:rotate(135deg)}
+#prev{border-right:1px solid #c6a75e55;height:44px}
 @media(max-width:650px){
 h1,.logo{font-size:13vw;letter-spacing:.095em;padding-left:.095em}
 small{font-size:10px;max-width:320px;line-height:2.25;letter-spacing:.145em}
@@ -47,9 +53,9 @@ footer{font-size:9px}
  h1{animation:appear .95s ease-out both}
  @keyframes appear{from{opacity:0;transform:translateY(12px)}}
 }
-@media(max-height:520px){em,footer{display:none} p{font-size:4vh} h2{font-size:8vh} small{font-size:9px} a{bottom:0}}
+@media(max-height:520px){em,footer{display:none} p{font-size:4vh} h2{font-size:8vh} small{font-size:9px} nav{bottom:0}}
 .static main,.static article{height:auto}
-.static canvas,.static a{display:none}
+.static canvas,.static nav{display:none}
 .static section{position:relative;opacity:1;transform:none;top:auto;padding:14vh 0}
 .static footer{position:relative;padding:3em 0}
 </style>
@@ -64,10 +70,14 @@ footer{font-size:9px}
 <section class="motto"><h2>Discretion is our signature.</h2></section>
 <section class="brand"><div class="logo" aria-hidden="true"><span>WE</span><b></b><span>KNOW</span></div><hr><small>WeKnow Advisory Ltd.</small><p>Confidential Inquiries Only</p></section>
 <footer>WeKnow Advisory Ltd.</footer>
-<a href="#start">Scroll</a>
+<nav aria-label="Presentation">
+<button id="play" aria-label="Pause playback">Playing</button>
+<button id="prev" aria-label="Previous scene"></button>
+<button id="next" aria-label="Next scene">Scroll</button>
+</nav>
 </article></main>
 <script>
-const $=s=>document.querySelector(s), scenes=[...document.querySelectorAll('section')],stage=$('article'),canvas=$('canvas'),ctx=canvas.getContext('2d'),nav=$('a');
+const $=s=>document.querySelector(s), scenes=[...document.querySelectorAll('section')],stage=$('article'),canvas=$('canvas'),ctx=canvas.getContext('2d');
 const {sin,cos,PI,min,max}=Math, tau=2*PI;
 const mix=(a,b,k)=>a+(b-a)*k;
 function ease(a,b,x){let k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k)}
@@ -81,10 +91,10 @@ for(let i=0;i<28800;i++){
 let seed=71;
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const dust=Array.from({length:520},()=>[rand(),rand(),rand(),rand()]);
-let w,h,range,dx,dy,pointer=0,light=0,raf,last=0,entered=0,ending=false;
+let w,h,dx,dy,pointer=0,light=0,raf,last=0,entered=0,ending=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function size(){
- w=stage.clientWidth;h=stage.clientHeight;range=$('main').offsetHeight-h;
+ w=stage.clientWidth;h=stage.clientHeight;
  const ratio=min(devicePixelRatio,w<650?2:1.6);
  canvas.width=w*ratio;canvas.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);
  const box=$('.logo b').getBoundingClientRect();
@@ -159,7 +169,7 @@ function draw(p,t){
 }
 const stops=[0,.24,.45,.67,.862,1];
 function frame(ms){
- const t=ms/1000,p=min(1,max(0,scrollY/range));
+ const t=ms/1000,p=progress;
  if(p>.903&&!ending){entered=t;ending=true}
  if(p<.89)ending=false;
  const opacity=[1-ease(.07,.155,p),ease(.12,.2,p)-ease(.284,.337,p),ease(.337,.396,p)-ease(.49,.54,p),ease(.54,.603,p)-ease(.74,.81,p),ease(.785,.845,p)-ease(.883,.918,p),ease(.918,.978,p)];
@@ -172,18 +182,90 @@ function frame(ms){
  scenes[5].style.setProperty('--back',100*out+'%');
  stage.style.setProperty('--light',1+light*.075);
  $('footer').style.opacity=opacity[0];
- if(nav.classList.contains("up")!==(p>.97))nav.textContent=p>.97?'Return':'Scroll';nav.classList.toggle('up',p>.97);
- nav.style.opacity=p>.97?1:opacity[0];nav.hidden=p>=.155&&p<=.97;
  draw(p,t);
 }
-function loop(ms){if(ms-last>15){frame(ms);last=ms}raf=requestAnimationFrame(loop)}
-function init(){
- cancelAnimationFrame(raf);document.body.classList.toggle('static',reduce.matches||!ctx);
- if(!document.body.classList.contains('static')){size();frame(performance.now());raf=requestAnimationFrame(loop)}
+// Both autoplay and single steps use the same timeline. A gesture targets
+// the next stop in its direction, including when paused between two stops.
+let progress=0, clock=0, auto=true, target=null, hold=1500, active=false;
+const toggle=$('#play'), prev=$('#prev'), next=$('#next');
+function controls(){
+ const end=progress>=1;
+ toggle.textContent=auto?'Playing':end?'Replay':'Play';
+ toggle.setAttribute('aria-label',auto?'Pause playback':end?'Replay':'Play');
+ prev.disabled=progress<=0;
+ next.disabled=end;
 }
-nav.onclick=e=>{e.preventDefault();scrollTo({top:scrollY/range>.97?0:range*stops[1],behavior:'smooth'})};
+function pause(){
+ auto=false;target=null;hold=0;controls();
+}
+function play(){
+ if(auto){pause();return}
+ if(progress>=1){progress=clock=0;hold=1500;ending=false}
+ auto=true;target=null;controls();
+}
+function step(dir){
+ if(!active||target!==null)return;
+ const dest=dir>0?stops.find(x=>x>progress):stops.slice().reverse().find(x=>x<progress);
+ pause();
+ if(dest!==undefined)target=dest;
+}
+function loop(ms){
+ const dt=min(80,ms-last);last=ms;
+ if(auto||target!==null){
+  clock+=dt;
+  const goal=auto?1:target;
+  if(hold>0)hold-=dt;
+  else if(Math.abs(goal-progress)<=dt/15000){
+   progress=goal;pause();
+  }else progress+=Math.sign(goal-progress)*dt/15000;
+  frame(clock);
+ }
+ raf=requestAnimationFrame(loop);
+}
+function init(){
+ cancelAnimationFrame(raf);active=!reduce.matches&&!!ctx;
+ document.body.classList.toggle('static',!active);
+ if(active){size();controls();frame(clock);last=performance.now();raf=requestAnimationFrame(loop)}
+ else{scenes.forEach(el=>el.style.removeProperty('opacity'));$('footer').style.removeProperty('opacity')}
+}
+toggle.onclick=play;prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+let drag=null;
+stage.addEventListener('pointerdown',e=>{
+ if(!active||!e.isPrimary||e.button!==0||e.target.closest('nav'))return;
+ pause();drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+ stage.setPointerCapture(e.pointerId);
+});
+function move(e){
+ if(!drag||drag.id!==e.pointerId)return;
+ const dy=drag.y-e.clientY;
+ if(Math.abs(dy)>=12&&Math.abs(dy)>Math.abs(drag.x-e.clientX)){
+  drag=null;step(Math.sign(dy));
+ }
+}
+stage.addEventListener('pointermove',move);
+stage.addEventListener('pointerup',e=>{move(e);if(drag?.id===e.pointerId)drag=null});
+stage.addEventListener('pointercancel',()=>drag=null);
+// A trackpad can send a long tail of inertial wheel events.
+let wheelAt=-Infinity,total=0,locked=false;
+stage.addEventListener('wheel',e=>{
+ if(!active||e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ e.preventDefault();
+ const now=performance.now();
+ if(now-wheelAt>240){locked=false;total=0}
+ wheelAt=now;
+ if(locked)return;
+ total+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?h:1);
+ if(Math.abs(total)>=5){locked=true;step(Math.sign(total))}
+},{passive:false});
+addEventListener('keydown',e=>{
+ if(!active||e.altKey||e.ctrlKey||e.metaKey)return;
+ const dir=({ArrowDown:1,ArrowRight:1,PageDown:1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1})[e.key];
+ if(dir){e.preventDefault();if(!e.repeat)step(dir)}
+ if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)play()}
+});
 addEventListener('pointermove',e=>pointer=e.clientX/innerWidth*2-1);
-addEventListener('resize',size);reduce.onchange=init;init();document.fonts.ready.then(size);
+function resize(){if(active){size();frame(clock)}}
+addEventListener('resize',resize);reduce.onchange=init;init();document.fonts.ready.then(resize);
 </script></body></html>
 
 <!-- Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
