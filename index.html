@@ -209,19 +209,25 @@ function play(){
 function step(dir){
  if(!active||target!==null)return;
  const dest=dir>0?stops.find(x=>x>progress):stops.slice().reverse().find(x=>x<progress);
- pause();
- if(dest!==undefined)target=dest;
+ if(dest===undefined)return;
+ // A manual transition temporarily overrides direction, not playback mode.
+ hold=0;
+ target=dest;
  controls();
 }
 function loop(ms){
  const dt=min(80,ms-last);last=ms;
  if(!drag&&(auto||target!==null)){
   clock+=dt;
-  const goal=auto?1:target;
+  const goal=target??1;
   if(hold>0)hold-=dt;
   else if(Math.abs(goal-progress)<=dt/15000){
-   progress=goal;pause();
+   progress=goal;
+   target=null;
+   if(progress===1)auto=false;
+   controls();
   }else progress+=Math.sign(goal-progress)*dt/15000;
+  if(progress>0&&prev.disabled)prev.disabled=false;
   frame(clock);
  }
  raf=requestAnimationFrame(loop);
