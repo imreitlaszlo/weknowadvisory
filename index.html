@@ -35,7 +35,8 @@ nav{position:absolute;bottom:max(7%,env(safe-area-inset-bottom));left:50%;transf
 button{position:static;cursor:pointer;background:none;border:0;color:#e3c88e;min-width:44px;height:46px;padding:0 10px;text-shadow:0 1px 5px #000}
 button:hover,button:focus-visible{color:white}
 button:disabled{opacity:.32;cursor:default}
-#play{min-width:106px}
+#play{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));bottom:auto;min-width:106px}
+body:not(.static) article{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #play:before{content:"";display:inline-block;margin-right:9px;border:5px solid transparent;border-left:7px solid currentColor;border-right:none;vertical-align:-1px}
 #play[aria-label="Pause playback"]:before{border:solid currentColor;border-width:0 2px;height:9px;width:3px}
 #prev:before,#next:after{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(-45deg)}
@@ -55,7 +56,7 @@ footer{font-size:9px}
 }
 @media(max-height:520px){em,footer{display:none} p{font-size:4vh} h2{font-size:8vh} small{font-size:9px} nav{bottom:0}}
 .static main,.static article{height:auto}
-.static canvas,.static nav{display:none}
+.static #play,.static canvas,.static nav{display:none}
 .static section{position:relative;opacity:1;transform:none;top:auto;padding:14vh 0}
 .static footer{position:relative;padding:3em 0}
 </style>
@@ -70,8 +71,8 @@ footer{font-size:9px}
 <section class="motto"><h2>Discretion is our signature.</h2></section>
 <section class="brand"><div class="logo" aria-hidden="true"><span>WE</span><b></b><span>KNOW</span></div><hr><small>WeKnow Advisory Ltd.</small><p>Confidential Inquiries Only</p></section>
 <footer>WeKnow Advisory Ltd.</footer>
-<nav aria-label="Presentation">
 <button id="play" aria-label="Pause playback">Playing</button>
+<nav aria-label="Presentation">
 <button id="prev" aria-label="Previous scene"></button>
 <button id="next" aria-label="Next scene">Scroll</button>
 </nav>
@@ -187,11 +188,13 @@ function frame(ms){
 // Both autoplay and single steps use the same timeline. A gesture targets
 // the next stop in its direction, including when paused between two stops.
 let progress=0, clock=0, auto=true, target=null, hold=1500, active=false;
+let drag=null;
 const toggle=$('#play'), prev=$('#prev'), next=$('#next');
 function controls(){
  const end=progress>=1;
- toggle.textContent=auto?'Playing':end?'Replay':'Play';
- toggle.setAttribute('aria-label',auto?'Pause playback':end?'Replay':'Play');
+ const running=auto||target!==null;
+ toggle.textContent=running?(drag?'Paused':'Playing'):end?'Replay':'Play';
+ toggle.setAttribute('aria-label',running&&!drag?'Pause playback':end?'Replay':'Play');
  prev.disabled=progress<=0;
  next.disabled=end;
 }
@@ -199,7 +202,7 @@ function pause(){
  auto=false;target=null;hold=0;controls();
 }
 function play(){
- if(auto){pause();return}
+ if(auto||target!==null){pause();return}
  if(progress>=1){progress=clock=0;hold=1500;ending=false}
  auto=true;target=null;controls();
 }
@@ -208,10 +211,11 @@ function step(dir){
  const dest=dir>0?stops.find(x=>x>progress):stops.slice().reverse().find(x=>x<progress);
  pause();
  if(dest!==undefined)target=dest;
+ controls();
 }
 function loop(ms){
  const dt=min(80,ms-last);last=ms;
- if(auto||target!==null){
+ if(!drag&&(auto||target!==null)){
   clock+=dt;
   const goal=auto?1:target;
   if(hold>0)hold-=dt;
@@ -229,22 +233,36 @@ function init(){
  else{scenes.forEach(el=>el.style.removeProperty('opacity'));$('footer').style.removeProperty('opacity')}
 }
 toggle.onclick=play;prev.onclick=()=>step(-1);next.onclick=()=>step(1);
-let drag=null;
+// Hold freezes the timeline without changing autoplay or a pending step.
 stage.addEventListener('pointerdown',e=>{
- if(!active||!e.isPrimary||e.button!==0||e.target.closest('nav'))return;
- pause();drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+ if(!active||!e.isPrimary||e.button!==0||e.target.closest('button,nav'))return;
  stage.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,dir:0};
+ stage.getAnimations({subtree:true}).forEach(a=>a.pause());
+ controls();
 });
-function move(e){
- if(!drag||drag.id!==e.pointerId)return;
+function track(e){
+ if(!drag||drag.id!==e.pointerId||drag.dir)return;
  const dy=drag.y-e.clientY;
- if(Math.abs(dy)>=12&&Math.abs(dy)>Math.abs(drag.x-e.clientX)){
-  drag=null;step(Math.sign(dy));
- }
+ if(Math.abs(dy)>=12&&Math.abs(dy)>Math.abs(drag.x-e.clientX))drag.dir=Math.sign(dy);
 }
-stage.addEventListener('pointermove',move);
-stage.addEventListener('pointerup',e=>{move(e);if(drag?.id===e.pointerId)drag=null});
-stage.addEventListener('pointercancel',()=>drag=null);
+function release(e){
+ if(!drag||e.pointerId!==undefined&&drag.id!==e.pointerId)return;
+ const swipe=e.type==='pointerup';
+ if(swipe)track(e);
+ const dir=drag.dir;
+ drag=null;
+ stage.getAnimations({subtree:true}).forEach(a=>{if(a.playState==='paused')a.play()});
+ last=performance.now();
+ if(swipe&&dir){
+  target=null;
+  step(dir);
+ }
+ controls();
+}
+stage.addEventListener('pointermove',track);
+for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,release);
+addEventListener('blur',release);
 // A trackpad can send a long tail of inertial wheel events.
 let wheelAt=-Infinity,total=0,locked=false;
 stage.addEventListener('wheel',e=>{
