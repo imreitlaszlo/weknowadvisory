@@ -35,7 +35,7 @@ nav{position:absolute;bottom:max(7%,env(safe-area-inset-bottom));left:50%;transf
 button{position:static;cursor:pointer;background:none;border:0;color:#e3c88e;min-width:44px;height:46px;padding:0 10px;text-shadow:0 1px 5px #000}
 button:hover,button:focus-visible{color:white}
 button:disabled{opacity:.32;cursor:default}
-#play{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));bottom:auto;min-width:106px}
+#play{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));bottom:auto;min-width:106px;white-space:nowrap}
 body:not(.static) article{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #play:before{content:"";display:inline-block;margin-right:9px;border:5px solid transparent;border-left:7px solid currentColor;border-right:none;vertical-align:-1px}
 #play[aria-label="Pause playback"]:before{border:solid currentColor;border-width:0 2px;height:9px;width:3px}
@@ -188,13 +188,14 @@ function frame(ms){
 // Both autoplay and single steps use the same timeline. A gesture targets
 // the next stop in its direction, including when paused between two stops.
 let progress=0, clock=0, auto=true, target=null, hold=1500, active=false;
-let drag=null;
+let drag=null, direction=1;
 const toggle=$('#play'), prev=$('#prev'), next=$('#next');
 function controls(){
  const end=progress>=1;
  const running=auto||target!==null;
- toggle.textContent=running?(drag?'Paused':'Playing'):end?'Replay':'Play';
- toggle.setAttribute('aria-label',running&&!drag?'Pause playback':end?'Replay':'Play');
+ const reverse=direction<0&&progress>0;
+ toggle.textContent=running?(drag?'Paused':reverse?'Reverse Play':'Playing'):end?'Replay':reverse?'Reverse Play':'Play';
+ toggle.setAttribute('aria-label',running&&!drag?'Pause playback':end?'Replay':reverse?'Reverse Play':'Play');
  prev.disabled=progress<=0;
  next.disabled=end;
 }
@@ -203,31 +204,33 @@ function pause(){
 }
 function play(){
  if(auto||target!==null){pause();return}
+ if(progress<=0||progress>=1)direction=1;
  if(progress>=1){progress=clock=0;hold=1500;ending=false}
  auto=true;target=null;controls();
 }
 function step(dir){
- if(!active||target!==null)return;
- const dest=dir>0?stops.find(x=>x>progress):stops.slice().reverse().find(x=>x<progress);
- if(dest===undefined)return;
- // A manual transition temporarily overrides direction, not playback mode.
+ if(!active||dir<0&&progress<=0||dir>0&&progress>=1)return;
+ direction=dir;
  hold=0;
- target=dest;
+ // An endpoint can restart in the opposite direction. An explicit pause
+ // still allows a single scene step without enabling autoplay.
+ if(progress===0||progress===1)auto=true;
+ target=auto?null:dir>0?stops.find(x=>x>progress):stops.slice().reverse().find(x=>x<progress);
  controls();
 }
 function loop(ms){
  const dt=min(80,ms-last);last=ms;
  if(!drag&&(auto||target!==null)){
   clock+=dt;
-  const goal=target??1;
+  const goal=target??(direction>0?1:0);
   if(hold>0)hold-=dt;
   else if(Math.abs(goal-progress)<=dt/15000){
    progress=goal;
    target=null;
-   if(progress===1)auto=false;
+   if(progress===1||progress===0)auto=false;
    controls();
   }else progress+=Math.sign(goal-progress)*dt/15000;
-  if(progress>0&&prev.disabled)prev.disabled=false;
+  if(progress>0&&progress<1&&(prev.disabled||next.disabled))controls();
   frame(clock);
  }
  raf=requestAnimationFrame(loop);
@@ -275,7 +278,7 @@ stage.addEventListener('wheel',e=>{
  if(!active||e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
  e.preventDefault();
  const now=performance.now();
- if(now-wheelAt>240){locked=false;total=0}
+ if(now-wheelAt>240||total*e.deltaY<0){locked=false;total=0}
  wheelAt=now;
  if(locked)return;
  total+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?h:1);
